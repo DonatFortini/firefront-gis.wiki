@@ -17,3 +17,69 @@ windows icons
 ```bash
 magick icon.png  -resize 256x256 icon.ico
 ```
+
+
+script to automate 
+
+```bash
+
+#!/bin/bash
+
+# Icon Generator Script
+# Generates all required icon sizes from a 512x512 base icon
+
+# Check if input file exists
+if [ ! -f "icon.png" ]; then
+    echo "Error: icon.png not found in current directory"
+    echo "Please make sure you have a 512x512 icon.png file"
+    exit 1
+fi
+
+# Check if magick is installed
+if ! command -v magick &> /dev/null; then
+    echo "Error: ImageMagick (magick command) is not installed"
+    echo "Please install ImageMagick first"
+    exit 1
+fi
+
+echo "Generating icons from icon.png..."
+
+
+
+echo "Creating basic icons..."
+# Basic icons (32, 128, 256 but rename 256 to 128x128@2x)
+magick icon.png -resize 32x32 32x32.png
+magick icon.png -resize 128x128 128x128.png
+magick icon.png -resize 256x256 128x128@2x.png
+
+echo "Creating square icons..."
+# Square icons (rename 50x50 to StoreLogo)
+for size in 30 44 71 89 107 142 150 284 310; do 
+    magick icon.png -resize ${size}x${size} Square${size}x${size}Logo.png
+done
+
+# Special case: 50x50 becomes StoreLogo.png
+magick icon.png -resize 50x50 StoreLogo.png
+
+echo "Creating Mac icons..."
+# Mac icons
+magick icon.png icon.icns
+
+echo "Creating Windows icons..."
+# Windows icons
+magick icon.png -resize 256x256 icon.ico
+
+echo ""
+echo "Icon generation complete!"
+echo "Generated files in src-tauri/icons/:"
+ls -la
+
+echo ""
+echo "Summary:"
+echo "- Basic icons: 32x32.png, 128x128.png, 128x128@2x.png"
+echo "- Square icons: Square30x30Logo.png through Square310x310Logo.png, StoreLogo.png"
+echo "- Mac icons: icon.icns"
+echo "- Windows icons: icon.ico"
+echo "- Original: icon.png"
+
+```
