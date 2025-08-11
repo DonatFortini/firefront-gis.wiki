@@ -43,20 +43,13 @@ fi
 
 echo "Checking icon format..."
 
-# Check if icon.png is already in RGBA format
-COLOR_TYPE=$(identify -verbose icon.png | grep "Colorspace\|Channel" | head -1)
-HAS_ALPHA=$(identify -verbose icon.png | grep -c "Alpha")
+# Check icon format
 BIT_DEPTH=$(identify -verbose icon.png | grep "Depth:" | awk '{print $2}')
 
 echo "Current icon specs: $(identify icon.png)"
 
-# Convert to 8-bit RGBA if needed
+# Convert to 8-bit sRGB if needed
 NEEDS_CONVERSION=false
-
-if [ "$HAS_ALPHA" -eq 0 ]; then
-    echo "⚠ Icon missing alpha channel"
-    NEEDS_CONVERSION=true
-fi
 
 if [ "$BIT_DEPTH" != "8" ]; then
     echo "⚠ Icon is ${BIT_DEPTH}-bit, need 8-bit"
@@ -65,38 +58,41 @@ fi
 
 if [ "$NEEDS_CONVERSION" = true ]; then
     echo "Converting icon.png to 8-bit RGBA format..."
-    magick icon.png -depth 8 -alpha set -define png:color-type=6 icon_temp.png
+    magick icon.png -depth 8 -define png:color-type=6 icon_temp.png
     mv icon_temp.png icon.png
     echo "✓ Icon converted to 8-bit RGBA format"
     echo "New specs: $(identify icon.png)"
 else
-    echo "✓ Icon is already in correct 8-bit RGBA format"
+    echo "✓ Ensuring icon is in 8-bit RGBA format..."
+    magick icon.png -depth 8 -define png:color-type=6 icon_temp.png
+    mv icon_temp.png icon.png
+    echo "New specs: $(identify icon.png)"
 fi
 
 echo "Generating icons from icon.png..."
 
 echo "Creating basic icons..."
-# Basic icons (32, 128, 256 but rename 256 to 128x128@2x)
-magick icon.png -depth 8 -alpha set -resize 32x32! 32x32.png
-magick icon.png -depth 8 -alpha set -resize 128x128! 128x128.png
-magick icon.png -depth 8 -alpha set -resize 256x256! 128x128@2x.png
+# Basic icons (32, 128, 256 but rename 256 to 128x128@2x) - using 8-bit RGBA
+magick icon.png -depth 8 -define png:color-type=6 -resize 32x32! 32x32.png
+magick icon.png -depth 8 -define png:color-type=6 -resize 128x128! 128x128.png
+magick icon.png -depth 8 -define png:color-type=6 -resize 256x256! 128x128@2x.png
 
 echo "Creating square icons..."
-# Square icons (rename 50x50 to StoreLogo)
+# Square icons (rename 50x50 to StoreLogo) - using 8-bit RGBA
 for size in 30 44 71 89 107 142 150 284 310; do 
-    magick icon.png -depth 8 -alpha set -resize ${size}x${size}! Square${size}x${size}Logo.png
+    magick icon.png -depth 8 -define png:color-type=6 -resize ${size}x${size}! Square${size}x${size}Logo.png
 done
 
 # Special case: 50x50 becomes StoreLogo.png
-magick icon.png -depth 8 -alpha set -resize 50x50! StoreLogo.png
+magick icon.png -depth 8 -define png:color-type=6 -resize 50x50! StoreLogo.png
 
 echo "Creating Mac icons..."
 # Mac icons
-magick icon.png -depth 8 icon.icns
+magick icon.png icon.icns
 
 echo "Creating Windows icons..."
-# Windows icons
-magick icon.png -depth 8 -resize 256x256! icon.ico
+# Windows icons  
+magick icon.png -resize 256x256! icon.ico
 
 echo ""
 echo "Icon generation complete!"
