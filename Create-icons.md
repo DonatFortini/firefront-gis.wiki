@@ -24,7 +24,6 @@ script to automate
 ```bash
 
 #!/bin/bash
-
 # Icon Generator Script
 # Generates all required icon sizes from a 512x512 base icon
 
@@ -42,24 +41,37 @@ if ! command -v magick &> /dev/null; then
     exit 1
 fi
 
+echo "Checking icon format..."
+
+# Check if icon.png is already in RGBA format
+COLOR_TYPE=$(identify -verbose icon.png | grep "Colorspace\|Channel" | head -1)
+HAS_ALPHA=$(identify -verbose icon.png | grep -c "Alpha")
+
+if [ "$HAS_ALPHA" -eq 0 ]; then
+    echo "Converting icon.png to RGBA format..."
+    magick icon.png -alpha set -define png:color-type=6 icon_temp.png
+    mv icon_temp.png icon.png
+    echo "✓ Icon converted to RGBA format"
+else
+    echo "✓ Icon is already in RGBA format"
+fi
+
 echo "Generating icons from icon.png..."
-
-
 
 echo "Creating basic icons..."
 # Basic icons (32, 128, 256 but rename 256 to 128x128@2x)
-magick icon.png -resize 32x32 32x32.png
-magick icon.png -resize 128x128 128x128.png
-magick icon.png -resize 256x256 128x128@2x.png
+magick icon.png -alpha set -resize 32x32! 32x32.png
+magick icon.png -alpha set -resize 128x128! 128x128.png
+magick icon.png -alpha set -resize 256x256! 128x128@2x.png
 
 echo "Creating square icons..."
 # Square icons (rename 50x50 to StoreLogo)
 for size in 30 44 71 89 107 142 150 284 310; do 
-    magick icon.png -resize ${size}x${size} Square${size}x${size}Logo.png
+    magick icon.png -alpha set -resize ${size}x${size}! Square${size}x${size}Logo.png
 done
 
 # Special case: 50x50 becomes StoreLogo.png
-magick icon.png -resize 50x50 StoreLogo.png
+magick icon.png -alpha set -resize 50x50! StoreLogo.png
 
 echo "Creating Mac icons..."
 # Mac icons
@@ -67,19 +79,20 @@ magick icon.png icon.icns
 
 echo "Creating Windows icons..."
 # Windows icons
-magick icon.png -resize 256x256 icon.ico
+magick icon.png -resize 256x256! icon.ico
 
 echo ""
 echo "Icon generation complete!"
 echo "Generated files in src-tauri/icons/:"
 ls -la
-
 echo ""
 echo "Summary:"
 echo "- Basic icons: 32x32.png, 128x128.png, 128x128@2x.png"
 echo "- Square icons: Square30x30Logo.png through Square310x310Logo.png, StoreLogo.png"
 echo "- Mac icons: icon.icns"
 echo "- Windows icons: icon.ico"
-echo "- Original: icon.png"
+echo "- Original: icon.png (now in RGBA format)"
+echo ""
+echo "All icons generated with RGBA format for Tauri compatibility!"
 
 ```
